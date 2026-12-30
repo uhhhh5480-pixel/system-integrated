@@ -1,0 +1,12 @@
+{
+  "name": "نظام متكامل",
+  "short_name": "نظام متكامل",
+  "description": "نظام متكامل لإدارة الشركة",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#21164b",
+  "theme_color": "#21164b",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": []
+}

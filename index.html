@@ -1,0 +1,1347 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام متكامل</title>
+  <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#21164b">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .catch(error => console.log("Service Worker Error:", error));
+  });
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--navy:#21164b;--blue:#7654d6;--bg:#f5f3fb;
+--line:#e7e0f3;--green:#159b75;--red:#e34d65;--gold:#f0b544;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#f7f5ff,#edf3ff);font-family:Tahoma,Arial,sans-serif;color:#292442}
+header{background:linear-gradient(120deg,#21164b,#5436a5,#8059dc);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 18px #21164b30}
+.brand{display:flex;flex-direction:column;gap:7px}
+header h1{font-size:23px;margin:0}
+.brand-phone{font-size:14px;color:#eee8ff}
+.brand-phone a{color:white;text-decoration:none;font-weight:bold;direction:ltr;display:inline-block}
+.wrap{max-width:1200px;margin:auto;padding:15px}
+.login,.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 5px 18px #39236b0c}
+input,select,textarea,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #ded6ee;max-width:100%}
+input,select,textarea{background:#fcfbff;width:100%;margin:4px 0 10px;color:#292442}
+input:focus,select:focus,textarea:focus{outline:2px solid #b9a4f5;border-color:var(--blue)}
+button{background:linear-gradient(120deg,#6848c5,#8969e8);color:white;border:0;cursor:pointer;font-weight:bold;transition:.2s}
+button:hover{filter:brightness(.94);transform:translateY(-1px)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.secondary{background:#625a78}
+button.danger,.delete-btn{background:var(--red);color:white}
+button.good{background:var(--green)}
+.edit-btn{background:var(--gold);color:#35254b}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+nav button{background:#e9e2fa;color:#39266e}
+nav button.active{background:linear-gradient(120deg,#39216e,#8059dc);color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.stat{background:linear-gradient(145deg,#fff,#f8f5ff);border:1px solid var(--line);border-top:4px solid var(--blue);padding:15px;border-radius:15px}
+.stat b{display:block;font-size:22px;margin-top:8px;color:var(--navy)}
+table{width:100%;border-collapse:collapse;background:white;min-width:600px}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right}
+th{background:#f0ebfb;white-space:nowrap;color:#39266e}
+tbody tr:hover{background:#faf8ff}
+.tablebox{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+.hidden{display:none!important}
+.msg{padding:10px;border-radius:9px;margin:8px 0;background:#f0ebfb;color:#39266e;overflow-wrap:anywhere}
+.muted{color:#756d89;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.actions{display:flex;gap:5px;min-width:125px;flex-wrap:wrap}
+.actions button{padding:7px 10px;font-size:12px}
+.section-title{margin:0 0 12px;color:var(--navy)}
+label{font-size:14px;font-weight:bold}
+.print-brand{display:none}
+.permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}
+.permission-item{background:#f8f5ff;padding:10px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;gap:7px}
+.permission-item input{width:auto;margin:0}
+.user-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:600px){
+.wrap{padding:9px}
+header h1{font-size:20px}
+nav button{flex:1 1 30%;font-size:13px;padding:9px}
+.panel{padding:11px}
+}
+@media print{
+header,nav,button,.login{display:none!important}
+.page{display:block!important}
+body{background:white}
+.panel,.stat{box-shadow:none}
+.print-brand{display:block!important;text-align:center;padding:15px;margin-bottom:15px;border-bottom:2px solid #21164b;color:#21164b}
+.print-brand h2{margin:0 0 8px;font-size:24px}
+.print-brand p{margin:5px 0;font-size:14px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="brand">
+<h1>🏢 نظام متكامل</h1>
+<div class="brand-phone">📞 رقم الهاتف: <a href="tel:737708575">737708575</a></div>
+</div>
+<div class="row" style="flex:0 1 330px">
+<span id="userLabel">غير مسجل</span>
+<button class="secondary" onclick="logout()">خروج</button>
+</div>
+</header>
+
+<div class="wrap">
+
+<section id="loginBox" class="login">
+<h2>تسجيل الدخول</h2>
+<div class="grid">
+<div><label>البريد الإلكتروني</label><input id="email" type="email" placeholder="البريد الإلكتروني"></div>
+<div><label>كلمة المرور</label><input id="password" type="password" placeholder="كلمة المرور"></div>
+</div>
+<button onclick="login()">دخول</button>
+<div id="loginMsg" class="msg">سجّل الدخول بحساب Supabase.</div>
+</section>
+
+<div id="app" class="hidden">
+
+<nav id="tabs">
+<button class="active" data-page="home">الرئيسية</button>
+<button data-page="employees">الموظفون</button>
+<button data-page="customers">العملاء</button>
+<button data-page="suppliers">الموردون</button>
+<button data-page="products">المخزون</button>
+<button data-page="sales">المبيعات</button>
+<button data-page="purchases">المشتريات</button>
+<button data-page="accounts">الحسابات</button>
+<button data-page="projects">المشاريع</button>
+<button data-page="reports">التقارير</button>
+<button data-page="assistant">المساعد الذكي</button>
+<button data-page="users" class="hidden">إدارة المستخدمين</button>
+<button data-page="logs" class="hidden">سجل العمليات</button>
+</nav>
+
+<div id="notice" class="msg hidden"></div>
+
+<section id="home" class="page">
+<div class="grid">
+<div class="stat">عدد المنتجات<b id="stProducts">0</b></div>
+<div class="stat">عدد العملاء<b id="stCustomers">0</b></div>
+<div class="stat">عدد الموظفين<b id="stEmployees">0</b></div>
+<div class="stat">إجمالي المبيعات<b id="stSales">0</b></div>
+<div class="stat">قيمة المخزون بالتكلفة<b id="stStock">0</b></div>
+<div class="stat">المصروفات المسجلة<b id="stExpenses">0</b></div>
+</div>
+<div class="panel">
+<h3 class="section-title">ملخص النظام</h3>
+<p>استخدم الأقسام أعلاه لإدارة الشركة.</p>
+<button onclick="refreshAll()">تحديث البيانات</button>
+</div>
+</section>
+
+<section id="employees" class="page hidden">
+<div class="panel">
+<h3>إضافة موظف</h3>
+<div class="grid">
+<input id="e_name" placeholder="اسم الموظف">
+<input id="e_phone" placeholder="رقم الهاتف">
+<input id="e_job" placeholder="المسمى الوظيفي">
+<input id="e_salary" type="number" placeholder="الراتب">
+</div>
+<button onclick="addEmployee()">حفظ الموظف</button>
+</div>
+<div class="panel"><h3>قائمة الموظفين</h3><div id="employeesTable"></div></div>
+</section>
+
+<section id="customers" class="page hidden">
+<div class="panel">
+<h3>إضافة عميل</h3>
+<div class="grid">
+<input id="c_name" placeholder="اسم العميل">
+<input id="c_phone" placeholder="الهاتف">
+<input id="c_email" placeholder="البريد الإلكتروني">
+<input id="c_address" placeholder="العنوان">
+</div>
+<button onclick="addCustomer()">حفظ العميل</button>
+</div>
+<div class="panel"><h3>العملاء</h3><div id="customersTable"></div></div>
+</section>
+
+<section id="suppliers" class="page hidden">
+<div class="panel">
+<h3>إضافة مورد</h3>
+<div class="grid">
+<input id="sp_name" placeholder="اسم المورد">
+<input id="sp_phone" placeholder="الهاتف">
+<input id="sp_address" placeholder="العنوان">
+<input id="sp_note" placeholder="ملاحظات">
+</div>
+<button onclick="addSupplier()">حفظ المورد</button>
+</div>
+<div class="panel"><h3>الموردون</h3><div id="suppliersTable"></div></div>
+</section>
+
+<section id="products" class="page hidden">
+<div class="panel" id="productAddPanel">
+<h3>إضافة منتج / صنف</h3>
+<div class="grid">
+<input id="p_name" placeholder="اسم المنتج *">
+<input id="p_barcode" placeholder="الباركود">
+<input id="p_category" placeholder="التصنيف">
+<input id="p_unit" placeholder="الوحدة" value="قطعة">
+<input id="p_qty" type="number" min="0" step="0.001" placeholder="الكمية الافتتاحية">
+<input id="p_min" type="number" min="0" step="0.001" value="5" placeholder="حد التنبيه">
+<input id="p_buy" type="number" min="0" step="0.01" placeholder="سعر الشراء">
+<input id="p_sell" type="number" min="0" step="0.01" placeholder="سعر البيع">
+</div>
+<button onclick="addProduct()">حفظ المنتج</button>
+</div>
+<div class="panel">
+<h3>المخزون وتنبيهات النقص</h3>
+<input id="productSearch" placeholder="ابحث باسم المنتج أو الباركود أو التصنيف" oninput="renderProducts()">
+<div id="lowStockAlert" class="msg"></div>
+<div id="productsTable"></div>
+</div>
+</section>
+
+<section id="sales" class="page hidden">
+<div class="panel">
+<h3>إنشاء فاتورة مبيعات</h3>
+<div class="grid">
+<div><label>العميل</label><select id="saleCustomer"><option value="">عميل نقدي / بدون تحديد</option></select></div>
+<div><label>العملة</label><select id="saleCurrency"><option value="YER">ريال يمني</option><option value="USD">دولار أمريكي</option></select></div>
+<div><label>سعر صرف الدولار مقابل الريال</label><input id="saleRate" type="number" value="530"></div>
+<div><label>الخصم</label><input id="saleDiscount" type="number" value="0"></div>
+<div><label>المبلغ المدفوع</label><input id="salePaid" type="number" value="0"></div>
+</div>
+<div class="row">
+<select id="saleProduct"></select>
+<input id="saleQty" type="number" min="1" value="1">
+<button onclick="addCart()">إضافة للصنف</button>
+</div>
+<div id="cartTable"></div>
+<p id="saleTotal">الإجمالي: 0</p>
+<button class="good" onclick="saveSale()">حفظ الفاتورة وخصم المخزون</button>
+</div>
+<div class="panel"><h3>فواتير المبيعات</h3><div id="salesTable"></div></div>
+</section>
+
+<!-- قسم المشتريات بعد التعديل -->
+<section id="purchases" class="page hidden">
+<div class="panel">
+<h3>تسجيل مشتريات وإضافة للمخزون</h3>
+
+<div class="grid">
+<div>
+<label>المورد</label>
+<select id="purchaseSupplier">
+<option value="">اختر المورد</option>
+</select>
+</div>
+
+<div>
+<label>المنتج</label>
+<select id="purchaseProduct"></select>
+</div>
+
+<div>
+<label>الكمية المشتراة</label>
+<input id="purchaseQty" type="number" min="0.001" step="0.001" value="1">
+</div>
+
+<div>
+<label>سعر شراء الوحدة في هذه الفاتورة</label>
+<input id="purchaseUnitPriceInput" type="number" min="0" step="0.01" value="0">
+</div>
+
+<div>
+<label>العملة</label>
+<select id="purchaseCurrency">
+<option value="YER">ريال يمني</option>
+<option value="USD">دولار أمريكي</option>
+</select>
+</div>
+</div>
+
+<div class="msg">
+<p id="purchaseUnitPrice">سعر الوحدة: 0</p>
+<p id="purchaseTotal">إجمالي المشتريات: 0</p>
+<p class="muted">يمكنك تغيير سعر الوحدة حسب السعر الفعلي الذي اشتريت به المنتج.</p>
+</div>
+
+<button class="good" onclick="savePurchase()">حفظ المشتريات وزيادة المخزون</button>
+</div>
+
+<div class="panel">
+<h3>سجل المشتريات</h3>
+<div id="purchasesTable"></div>
+</div>
+</section>
+
+<section id="accounts" class="page hidden">
+<div class="panel">
+<h3>تسجيل مصروف أو إيراد</h3>
+<div class="grid">
+<select id="t_type"><option value="expense">مصروف</option><option value="income">إيراد</option></select>
+<input id="t_desc" placeholder="البيان / الوصف">
+<input id="t_amount" type="number" placeholder="المبلغ">
+<select id="t_currency"><option value="YER">ريال يمني</option><option value="USD">دولار</option></select>
+<input id="t_date" type="date">
+</div>
+<button onclick="addTransaction()">حفظ الحركة</button>
+</div>
+<div class="panel"><h3>سجل الحسابات</h3><div id="transactionsTable"></div></div>
+</section>
+
+<section id="projects" class="page hidden">
+<div class="panel">
+<h3>إضافة مشروع</h3>
+<div class="grid">
+<input id="pr_name" placeholder="اسم المشروع">
+<input id="pr_client" placeholder="اسم العميل">
+<input id="pr_budget" type="number" placeholder="الميزانية">
+<select id="pr_status"><option>جديد</option><option>قيد التنفيذ</option><option>مكتمل</option><option>متوقف</option></select>
+<textarea id="pr_desc" placeholder="وصف المشروع"></textarea>
+</div>
+<button onclick="addProject()">حفظ المشروع</button>
+</div>
+<div class="panel"><h3>المشاريع</h3><div id="projectsTable"></div></div>
+</section>
+
+<section id="reports" class="page hidden">
+<div class="panel">
+<div class="print-brand">
+<h2>🏢 نظام متكامل</h2>
+<p>رقم الهاتف: 737708575</p>
+<p>نظام إدارة الشركات والمخزون والحسابات</p>
+</div>
+<h3>التقارير المالية</h3>
+<p id="reportText">اضغط تحديث البيانات لعرض الملخص.</p>
+<button onclick="refreshAll()">تحديث التقرير</button>
+<button class="secondary" onclick="window.print()">طباعة التقرير</button>
+</div>
+</section>
+
+<section id="assistant" class="page hidden">
+<div class="panel">
+<h3>المساعد الذكي للشركة</h3>
+<p class="muted">اسأل عن بيانات الشركة. يجب أن تكون Edge Function باسم bright-api مفعلة.</p>
+<textarea id="aiQuestion" rows="3" placeholder="مثال: كم عدد المنتجات؟"></textarea>
+<button onclick="askAI()">إرسال السؤال</button>
+<div id="aiAnswer" class="msg">ستظهر الإجابة هنا.</div>
+</div>
+</section>
+
+<section id="users" class="page hidden">
+<div class="panel">
+<h3>➕ إنشاء حساب موظف</h3>
+<label>البريد الإلكتروني</label>
+<input id="newUserEmail" type="email" placeholder="employee@example.com">
+<label>كلمة المرور</label>
+<input id="newUserPassword" type="password" placeholder="8 أحرف على الأقل">
+
+<h4>الأقسام المسموح بها</h4>
+<div class="permission-grid">
+<label class="permission-item"><input type="checkbox" id="perm_home" checked> الرئيسية</label>
+<label class="permission-item"><input type="checkbox" id="perm_employees"> الموظفون</label>
+<label class="permission-item"><input type="checkbox" id="perm_customers"> العملاء</label>
+<label class="permission-item"><input type="checkbox" id="perm_suppliers"> الموردون</label>
+<label class="permission-item"><input type="checkbox" id="perm_products"> المخزون</label>
+<label class="permission-item"><input type="checkbox" id="perm_sales"> المبيعات</label>
+<label class="permission-item"><input type="checkbox" id="perm_purchases"> المشتريات</label>
+<label class="permission-item"><input type="checkbox" id="perm_accounts"> الحسابات</label>
+<label class="permission-item"><input type="checkbox" id="perm_projects"> المشاريع</label>
+<label class="permission-item"><input type="checkbox" id="perm_reports"> التقارير</label>
+<label class="permission-item"><input type="checkbox" id="perm_assistant"> المساعد الذكي</label>
+</div>
+<button class="good" onclick="createEmployeeAccount()">إنشاء حساب الموظف</button>
+</div>
+
+<div class="panel">
+<h3>حسابات المستخدمين</h3>
+<button onclick="loadUsers()">تحديث الحسابات</button>
+<div id="usersTable"></div>
+</div>
+</section>
+
+<section id="logs" class="page hidden">
+<div class="panel">
+<h3>📋 سجل العمليات</h3>
+<p class="muted">آخر 100 عملية مسجلة في النظام.</p>
+<button onclick="loadLogs()">تحديث السجل</button>
+<div id="logsTable"></div>
+</div>
+</section>
+
+</div>
+</div>
+
+<div id="editModal" class="hidden" style="position:fixed;inset:0;z-index:99999;background:#140c45bb;align-items:center;justify-content:center;padding:15px">
+<div class="panel" style="width:min(460px,100%);max-height:90vh;overflow:auto">
+<h3>✏️ تعديل البيانات</h3>
+<div id="editFields"></div>
+<div id="editError" class="msg hidden"></div>
+<div class="row">
+<button class="good" id="saveEditBtn" onclick="saveEdit()">حفظ التعديل</button>
+<button class="secondary" onclick="closeEdit()">إلغاء</button>
+</div>
+</div>
+</div>
+
+<div id="deleteModal" class="hidden" style="position:fixed;inset:0;z-index:99999;background:#140c45bb;align-items:center;justify-content:center;padding:15px">
+<div class="panel" style="width:min(460px,100%);text-align:center">
+<div style="font-size:35px;color:#d92d20">!</div>
+<h3>تأكيد الحذف</h3>
+<p id="deleteText"></p>
+<div class="row">
+<button class="danger" id="confirmDeleteBtn" onclick="confirmDelete()">نعم، احذف</button>
+<button class="secondary" onclick="closeDeleteModal()">إلغاء</button>
+</div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL="https://tnummixmttkmxvsyoyxo.supabase.co";
+const SUPABASE_KEY="sb_publishable_0nOe9ESy3uYPVXzyf4vOhg_SBl9HHtC";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let data={employees:[],customers:[],suppliers:[],products:[],sales:[],purchases:[],transactions:[],projects:[]};
+let cart=[];
+let currentRole=null;
+let currentEdit=null;
+let pendingDelete=null;
+
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim();
+const num=id=>Number($(id).value||0);
+
+function msg(s){
+$("notice").textContent=s;
+$("notice").classList.remove("hidden");
+setTimeout(()=>$("notice").classList.add("hidden"),5000);
+}
+
+function esc(s){
+return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function money(n){
+return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+}
+
+function table(rows,cols,tableName=null){
+if(!rows?.length)return "<p class='muted'>لا توجد بيانات حتى الآن.</p>";
+
+return "<div class='tablebox'><table><thead><tr>"+
+cols.map(c=>"<th>"+c[1]+"</th>").join("")+
+(tableName?"<th>الإجراءات</th>":"")+
+"</tr></thead><tbody>"+
+rows.map(r=>{
+const cells=cols.map(c=>"<td>"+esc(typeof c[2]==="function"?c[2](r):r[c[0]])+"</td>").join("");
+
+const actions=tableName?`<td><div class="actions">
+<button class="edit-btn" data-id="${esc(r.id)}" onclick="editRecord('${tableName}',this.dataset.id)">تعديل</button>
+<button class="delete-btn" data-id="${esc(r.id)}" onclick="deleteRecord('${tableName}',this.dataset.id)">حذف</button>
+</div></td>`:"";
+
+return "<tr>"+cells+actions+"</tr>";
+}).join("")+"</tbody></table></div>";
+}
+
+/* تسجيل الدخول */
+async function login(){
+const {data:d,error}=await db.auth.signInWithPassword({
+email:val("email"),
+password:val("password")
+});
+
+if(error){
+$("loginMsg").textContent="تعذر الدخول: "+error.message;
+return;
+}
+
+try{
+await start(d.user);
+}catch(e){
+$("loginMsg").textContent="تعذر تحميل صلاحيات الحساب: "+e.message;
+await db.auth.signOut();
+}
+}
+
+async function logout(){
+await db.auth.signOut();
+location.reload();
+}
+
+async function start(user){
+$("loginBox").classList.add("hidden");
+$("app").classList.remove("hidden");
+$("userLabel").textContent=user.email||"مستخدم";
+await checkRole();
+await refreshAll();
+}
+
+db.auth.getSession().then(async({data:d})=>{
+if(d.session){
+try{
+await start(d.session.user);
+}catch(e){
+msg("تعذر تحميل الحساب: "+e.message);
+}
+}
+});
+
+/* التحقق من الصلاحيات */
+async function checkRole(){
+const {data:userData,error:userError}=await db.auth.getUser();
+
+if(userError||!userData.user)
+throw new Error("تعذر التحقق من المستخدم");
+
+const {data,error}=await db.from("user_roles")
+.select("role,permissions")
+.eq("user_id",userData.user.id)
+.maybeSingle();
+
+if(error)throw error;
+
+currentRole=data||{role:"employee",permissions:{}};
+
+const isAdmin=currentRole.role==="admin";
+
+$("productAddPanel").classList.toggle("hidden",!isAdmin);
+
+document.querySelector('[data-page="users"]').classList.toggle("hidden",!isAdmin);
+document.querySelector('[data-page="logs"]').classList.toggle("hidden",!isAdmin);
+
+document.querySelectorAll("#tabs button[data-page]").forEach(button=>{
+const page=button.dataset.page;
+const allowed=isAdmin||currentRole.permissions?.[page]===true;
+button.classList.toggle("hidden",!allowed);
+});
+
+const firstVisible=[...document.querySelectorAll("#tabs button")]
+.find(b=>!b.classList.contains("hidden"));
+
+if(firstVisible)showPage(firstVisible.dataset.page);
+}
+
+/* التنقل بين الصفحات */
+function showPage(page){
+const button=document.querySelector(`#tabs button[data-page="${page}"]`);
+
+if(!button||button.classList.contains("hidden"))
+return msg("ليس لديك صلاحية لهذا القسم");
+
+document.querySelectorAll("#tabs button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+
+document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+$(page).classList.remove("hidden");
+
+if(page==="users")loadUsers();
+if(page==="logs")loadLogs();
+}
+
+document.querySelectorAll("#tabs button").forEach(b=>{
+b.addEventListener("click",()=>showPage(b.dataset.page));
+});
+
+/* استدعاء إدارة المستخدمين */
+async function callAdmin(action,extra={}){
+const {data,error}=await db.functions.invoke("admin-users",{
+body:{action,...extra}
+});
+
+if(error){
+let details=error.message||"حدث خطأ غير معروف";
+
+if(error.context){
+const response=error.context;
+
+try{
+const result=await response.clone().json();
+details=result.error||result.message||JSON.stringify(result);
+}catch(e){
+try{
+details=await response.text();
+}catch(_){}
+}
+}
+
+throw new Error(details);
+}
+
+if(data?.error)throw new Error(data.error);
+
+return data;
+}
+
+/* إنشاء حساب موظف */
+async function createEmployeeAccount(){
+try{
+const email=val("newUserEmail").toLowerCase();
+const password=$("newUserPassword").value;
+
+if(!email||!password)return msg("أدخل البريد وكلمة المرور");
+if(password.length<8)return msg("كلمة المرور يجب أن تكون 8 أحرف على الأقل");
+
+const pages=["home","employees","customers","suppliers","products","sales","purchases","accounts","projects","reports","assistant"];
+const permissions={};
+
+pages.forEach(page=>{
+permissions[page]=$("perm_"+page).checked;
+});
+
+const result=await callAdmin("create",{email,password,permissions});
+
+msg(result.message||"تم إنشاء حساب الموظف بنجاح");
+
+$("newUserEmail").value="";
+$("newUserPassword").value="";
+
+pages.forEach(page=>{
+$("perm_"+page).checked=page==="home";
+});
+
+await loadUsers();
+
+}catch(error){
+msg("تعذر إنشاء الحساب: "+error.message);
+}
+}
+
+/* عرض المستخدمين */
+async function loadUsers(){
+if(currentRole?.role!=="admin")
+return msg("هذه الصفحة للمدير فقط");
+
+try{
+const result=await callAdmin("list");
+const users=(result.users||[]).filter(u=>u.role!=="admin");
+
+if(!users.length){
+$("usersTable").innerHTML="<p class='muted'>لا توجد حسابات موظفين حتى الآن.</p>";
+return;
+}
+
+$("usersTable").innerHTML=`
+<div class="tablebox"><table>
+<thead><tr><th>البريد الإلكتروني</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>الإجراءات</th></tr></thead>
+<tbody>${users.map(u=>`
+<tr>
+<td>${esc(u.email)}</td>
+<td>${u.active?"نشط":"معطل"}</td>
+<td>${esc(u.created_at?new Date(u.created_at).toLocaleString("ar"):"")}</td>
+<td><div class="actions">
+<button class="edit-btn" onclick="editUserPermissions('${esc(u.id)}')">الصلاحيات</button>
+<button class="${u.active?"delete-btn":"good"}" onclick="toggleUserStatus('${esc(u.id)}',${!u.active})">${u.active?"تعطيل":"تفعيل"}</button>
+</div></td>
+</tr>`).join("")}</tbody>
+</table></div>`;
+
+}catch(error){
+msg("تعذر عرض المستخدمين: "+error.message);
+}
+}
+
+/* تعديل صلاحيات موظف */
+async function editUserPermissions(userId){
+try{
+const result=await callAdmin("list");
+const user=result.users.find(u=>u.id===userId);
+
+if(!user)return msg("لم يتم العثور على الموظف");
+
+const pages=[
+["home","الرئيسية"],["employees","الموظفون"],["customers","العملاء"],
+["suppliers","الموردون"],["products","المخزون"],["sales","المبيعات"],
+["purchases","المشتريات"],["accounts","الحسابات"],["projects","المشاريع"],
+["reports","التقارير"],["assistant","المساعد الذكي"]
+];
+
+$("editFields").innerHTML=`
+<p>${esc(user.email)}</p>
+<div class="permission-grid">
+${pages.map(([key,label])=>`
+<label class="permission-item">
+<input type="checkbox" id="userperm_${key}" ${user.permissions?.[key]===true?"checked":""}>
+${label}
+</label>`).join("")}
+</div>`;
+
+$("editError").classList.add("hidden");
+$("editModal").classList.remove("hidden");
+$("editModal").style.display="flex";
+
+currentEdit={type:"permissions",userId};
+
+}catch(error){
+msg("تعذر تحميل الصلاحيات: "+error.message);
+}
+}
+
+async function toggleUserStatus(userId,active){
+if(!confirm(active?"هل تريد تفعيل الحساب؟":"هل تريد تعطيل الحساب؟"))
+return;
+
+try{
+const result=await callAdmin("status",{user_id:userId,active});
+msg(result.message||"تم تحديث حالة الحساب");
+await loadUsers();
+}catch(error){
+msg("تعذر تحديث الحساب: "+error.message);
+}
+}
+
+/* سجل العمليات */
+async function loadLogs(){
+if(currentRole?.role!=="admin")
+return msg("هذه الصفحة للمدير فقط");
+
+const {data:rows,error}=await db.from("audit_logs")
+.select("*")
+.order("created_at",{ascending:false})
+.limit(100);
+
+if(error)return msg("تعذر عرض السجل: "+error.message);
+
+$("logsTable").innerHTML=table(rows,[
+["user_id","معرف المستخدم"],
+["operation","العملية"],
+["table_name","الجدول"],
+["record_id","رقم السجل"],
+["created_at","التاريخ"]
+]);
+}
+
+/* جلب البيانات */
+async function getAll(tableName,order="id"){
+const {data:rows,error}=await db.from(tableName)
+.select("*")
+.order(order,{ascending:false});
+
+if(error){
+console.warn(tableName,error.message);
+return [];
+}
+
+return rows||[];
+}
+
+async function refreshAll(){
+const names=["employees","customers","suppliers","products","sales","purchases","transactions","projects"];
+
+for(const n of names){
+data[n]=await getAll(n,n==="sales"||n==="purchases"?"created_at":"id");
+}
+
+renderAll();
+}
+
+function renderAll(){
+$("employeesTable").innerHTML=table(data.employees,[["name","الاسم"],["phone","الهاتف"],["job_title","الوظيفة"],["salary","الراتب"]],"employees");
+
+$("customersTable").innerHTML=table(data.customers,[["name","الاسم"],["phone","الهاتف"],["email","البريد"],["address","العنوان"]],"customers");
+
+$("suppliersTable").innerHTML=table(data.suppliers,[["name","المورد"],["phone","الهاتف"],["address","العنوان"],["notes","ملاحظات"]],"suppliers");
+
+renderProducts();
+
+$("transactionsTable").innerHTML=table(data.transactions,[["type","النوع"],["description","البيان"],["amount","المبلغ"],["currency","العملة"],["transaction_date","التاريخ"]],"transactions");
+
+$("projectsTable").innerHTML=table(data.projects,[["project_name","المشروع"],["client_name","العميل"],["budget","الميزانية"],["status","الحالة"]],"projects");
+
+$("salesTable").innerHTML=table(data.sales,[["id","رقم"],["total","الإجمالي"],["currency","العملة"],["paid","المدفوع"],["created_at","التاريخ"]]);
+
+$("purchasesTable").innerHTML=table(data.purchases,[["id","رقم"],["total","الإجمالي"],["currency","العملة"],["created_at","التاريخ"]]);
+
+$("stProducts").textContent=data.products.length;
+$("stCustomers").textContent=data.customers.length;
+$("stEmployees").textContent=data.employees.length;
+
+$("stSales").textContent=money(data.sales.reduce((s,x)=>s+Number(x.total||0),0));
+
+$("stStock").textContent=money(data.products.reduce((s,x)=>s+Number(x.quantity||0)*Number(x.purchase_price||0),0));
+
+$("stExpenses").textContent=money(data.transactions.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0));
+
+$("reportText").textContent=`عدد المنتجات: ${data.products.length} | العملاء: ${data.customers.length} | الموظفون: ${data.employees.length} | إجمالي المبيعات: ${money(data.sales.reduce((s,x)=>s+Number(x.total||0),0))} | المصروفات: ${money(data.transactions.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0))}`;
+
+fillSelects();
+}
+
+/* تعبئة القوائم */
+function fillSelects(){
+$("saleCustomer").innerHTML='<option value="">عميل نقدي / بدون تحديد</option>'+
+data.customers.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+
+$("purchaseSupplier").innerHTML='<option value="">اختر المورد</option>'+
+data.suppliers.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+
+["saleProduct","purchaseProduct"].forEach(id=>{
+$(id).innerHTML=data.products.map(x=>
+`<option value="${esc(x.id)}">${esc(x.name)} — المتاح ${esc(x.quantity)}</option>`
+).join("");
+});
+
+/* تعبئة سعر الشراء الافتراضي من بطاقة المنتج */
+const selectedPurchaseProduct=data.products.find(
+x=>String(x.id)===$("purchaseProduct").value
+)||data.products[0];
+
+$("purchaseUnitPriceInput").value=
+Number(selectedPurchaseProduct?.purchase_price||0);
+
+updatePurchasePreview();
+}
+
+/* حساب معاينة المشتريات */
+function updatePurchasePreview(){
+const product=data.products.find(
+x=>String(x.id)===$("purchaseProduct").value
+);
+
+const quantity=num("purchaseQty");
+const price=num("purchaseUnitPriceInput");
+
+$("purchaseUnitPrice").textContent=
+"سعر الوحدة: "+money(price);
+
+$("purchaseTotal").textContent=
+"إجمالي المشتريات: "+money(price*quantity);
+}
+
+/* إضافة السجلات */
+async function insert(tableName,row){
+const {error}=await db.from(tableName).insert(row);
+
+if(error){
+msg("تعذر الحفظ: "+error.message);
+return false;
+}
+
+msg("تم الحفظ بنجاح");
+await refreshAll();
+
+return true;
+}
+
+async function addEmployee(){
+if(!val("e_name"))return msg("اكتب اسم الموظف");
+
+const ok=await insert("employees",{
+name:val("e_name"),
+phone:val("e_phone"),
+job_title:val("e_job"),
+salary:num("e_salary")
+});
+
+if(ok)["e_name","e_phone","e_job","e_salary"].forEach(id=>$(id).value="");
+}
+
+async function addCustomer(){
+if(!val("c_name"))return msg("اكتب اسم العميل");
+
+const ok=await insert("customers",{
+name:val("c_name"),
+phone:val("c_phone"),
+email:val("c_email"),
+address:val("c_address")
+});
+
+if(ok)["c_name","c_phone","c_email","c_address"].forEach(id=>$(id).value="");
+}
+
+async function addSupplier(){
+if(!val("sp_name"))return msg("اكتب اسم المورد");
+
+const ok=await insert("suppliers",{
+name:val("sp_name"),
+phone:val("sp_phone"),
+address:val("sp_address"),
+notes:val("sp_note")
+});
+
+if(ok)["sp_name","sp_phone","sp_address","sp_note"].forEach(id=>$(id).value="");
+}
+
+async function addProduct(){
+if(currentRole?.role!=="admin")
+return msg("ليس لديك صلاحية إضافة المنتجات");
+
+if(!val("p_name"))return msg("اكتب اسم المنتج");
+
+if(num("p_qty")<0||num("p_min")<0||num("p_buy")<0||num("p_sell")<0)
+return msg("الكميات والأسعار لا يمكن أن تكون سالبة");
+
+const ok=await insert("products",{
+name:val("p_name"),
+barcode:val("p_barcode")||null,
+category:val("p_category")||null,
+unit:val("p_unit")||"قطعة",
+quantity:num("p_qty"),
+opening_quantity:num("p_qty"),
+min_quantity:num("p_min"),
+purchase_price:num("p_buy"),
+selling_price:num("p_sell")
+});
+
+if(ok){
+["p_name","p_barcode","p_category","p_qty","p_buy","p_sell"].forEach(id=>$(id).value="");
+$("p_unit").value="قطعة";
+$("p_min").value="5";
+}
+}
+
+function renderProducts(){
+const search=$("productSearch")?.value.trim().toLowerCase()||"";
+
+const filtered=data.products.filter(p=>
+[p.name,p.barcode,p.category].some(v=>
+String(v||"").toLowerCase().includes(search)
+)
+);
+
+const low=data.products.filter(p=>
+Number(p.quantity||0)<=Number(p.min_quantity??5)
+);
+
+$("lowStockAlert").textContent=low.length
+?`تنبيه مخزون: ${low.length} منتج وصل إلى حد التنبيه أو أقل.`
+:"المخزون جيد: لا توجد منتجات عند حد التنبيه.";
+
+$("lowStockAlert").style.color=low.length?"#e34d65":"#159b75";
+
+const productActions=currentRole?.role==="admin"?"products":null;
+
+$("productsTable").innerHTML=table(filtered,[
+["name","المنتج"],
+["barcode","الباركود"],
+["category","التصنيف"],
+["quantity","الكمية"],
+["unit","الوحدة"],
+["min_quantity","حد التنبيه"],
+["purchase_price","سعر الشراء"],
+["selling_price","سعر البيع"],
+["stock_status","حالة المخزون",p=>
+Number(p.quantity||0)<=Number(p.min_quantity??5)?"منخفض":"متوفر"]
+],productActions);
+}
+
+async function addTransaction(){
+if(!val("t_desc")||num("t_amount")<=0)
+return msg("أدخل البيان والمبلغ");
+
+const ok=await insert("transactions",{
+type:val("t_type"),
+description:val("t_desc"),
+amount:num("t_amount"),
+currency:val("t_currency"),
+transaction_date:val("t_date")||new Date().toISOString().slice(0,10)
+});
+
+if(ok){
+$("t_desc").value="";
+$("t_amount").value="";
+$("t_date").value="";
+}
+}
+
+async function addProject(){
+if(!val("pr_name"))return msg("اكتب اسم المشروع");
+
+const ok=await insert("projects",{
+project_name:val("pr_name"),
+client_name:val("pr_client"),
+budget:num("pr_budget"),
+status:val("pr_status"),
+description:val("pr_desc")
+});
+
+if(ok){
+["pr_name","pr_client","pr_budget","pr_desc"].forEach(id=>$(id).value="");
+$("pr_status").value="جديد";
+}
+}
+
+/* تعديل السجلات */
+const editFields={
+employees:[["name","اسم الموظف","text"],["phone","الهاتف","text"],["job_title","المسمى الوظيفي","text"],["salary","الراتب","number"]],
+customers:[["name","اسم العميل","text"],["phone","الهاتف","text"],["email","البريد الإلكتروني","text"],["address","العنوان","text"]],
+suppliers:[["name","اسم المورد","text"],["phone","الهاتف","text"],["address","العنوان","text"],["notes","ملاحظات","text"]],
+products:[["name","اسم المنتج","text"],["barcode","الباركود","text"],["category","التصنيف","text"],["unit","الوحدة","text"],["min_quantity","حد التنبيه","number"],["purchase_price","سعر الشراء","number"],["selling_price","سعر البيع","number"]],
+transactions:[["type","النوع","text"],["description","البيان","text"],["amount","المبلغ","number"],["currency","العملة","text"],["transaction_date","التاريخ","text"]],
+projects:[["project_name","اسم المشروع","text"],["client_name","اسم العميل","text"],["budget","الميزانية","number"],["status","الحالة","text"]]
+};
+
+function editRecord(tableName,id){
+if(tableName==="products"&&currentRole?.role!=="admin")
+return msg("الموظف لا يملك صلاحية تعديل المنتجات");
+
+const record=data[tableName]?.find(x=>String(x.id)===String(id));
+const fields=editFields[tableName];
+
+if(!record||!fields)return msg("تعذر العثور على السجل");
+
+currentEdit={type:"record",tableName,id};
+$("editError").classList.add("hidden");
+
+$("editFields").innerHTML=fields.map(([key,label,type])=>`
+<label>${esc(label)}</label>
+<input id="edit_${key}" type="${type}" value="${esc(record[key]??"")}" ${type==="number"?'min="0" step="any"':""}>
+`).join("");
+
+$("editModal").classList.remove("hidden");
+$("editModal").style.display="flex";
+}
+
+function closeEdit(){
+currentEdit=null;
+$("editModal").classList.add("hidden");
+$("editModal").style.display="none";
+$("editFields").innerHTML="";
+$("editError").classList.add("hidden");
+}
+
+async function saveEdit(){
+if(!currentEdit)return;
+
+if(currentEdit.type==="permissions"){
+const pages=["home","employees","customers","suppliers","products","sales","purchases","accounts","projects","reports","assistant"];
+const permissions={};
+
+pages.forEach(p=>{
+permissions[p]=$("userperm_"+p).checked;
+});
+
+try{
+const result=await callAdmin("permissions",{
+user_id:currentEdit.userId,
+permissions
+});
+
+closeEdit();
+msg(result.message||"تم تحديث الصلاحيات");
+await loadUsers();
+
+}catch(error){
+$("editError").textContent=error.message;
+$("editError").classList.remove("hidden");
+}
+
+return;
+}
+
+const {tableName,id}=currentEdit;
+
+if(tableName==="products"&&currentRole?.role!=="admin")
+return msg("ليس لديك صلاحية تعديل المنتجات");
+
+const fields=editFields[tableName];
+const updated={};
+
+for(const [key,label,type] of fields){
+const answer=$("edit_"+key).value.trim();
+
+if(type==="number"){
+if(answer===""||!Number.isFinite(Number(answer))||Number(answer)<0){
+$("editError").textContent="أدخل قيمة رقمية صحيحة في "+label;
+$("editError").classList.remove("hidden");
+return;
+}
+
+updated[key]=Number(answer);
+
+}else{
+updated[key]=answer||null;
+}
+}
+
+if(["employees","customers","suppliers","products"].includes(tableName)&&!updated.name){
+$("editError").textContent="الاسم مطلوب";
+$("editError").classList.remove("hidden");
+return;
+}
+
+if(tableName==="projects"&&!updated.project_name){
+$("editError").textContent="اسم المشروع مطلوب";
+$("editError").classList.remove("hidden");
+return;
+}
+
+if(tableName==="transactions"&&!updated.description){
+$("editError").textContent="البيان مطلوب";
+$("editError").classList.remove("hidden");
+return;
+}
+
+const button=$("saveEditBtn");
+button.disabled=true;
+
+try{
+const {error}=await db.from(tableName).update(updated).eq("id",id);
+
+if(error)throw error;
+
+closeEdit();
+msg("تم تعديل البيانات بنجاح");
+await refreshAll();
+
+}catch(error){
+$("editError").textContent="فشل التعديل: "+error.message;
+$("editError").classList.remove("hidden");
+
+}finally{
+button.disabled=false;
+}
+}
+
+/* حذف السجلات */
+function deleteRecord(tableName,id){
+if(tableName==="products"&&currentRole?.role!=="admin")
+return msg("الموظف لا يملك صلاحية حذف المنتجات");
+
+const allowed=["employees","customers","suppliers","products","transactions","projects"];
+
+if(!allowed.includes(tableName))
+return msg("هذا النوع لا يمكن حذفه من هنا");
+
+const record=(data[tableName]||[]).find(item=>String(item.id)===String(id));
+
+if(!record)return msg("لم يتم العثور على السجل");
+
+const recordName=record.name||record.project_name||record.description||"هذا السجل";
+
+pendingDelete={tableName,id,recordName};
+
+$("deleteText").textContent=`هل تريد حذف "${recordName}"؟`;
+
+$("deleteModal").classList.remove("hidden");
+$("deleteModal").style.display="flex";
+}
+
+function closeDeleteModal(){
+pendingDelete=null;
+$("deleteModal").classList.add("hidden");
+$("deleteModal").style.display="none";
+}
+
+async function confirmDelete(){
+if(!pendingDelete)return;
+
+if(pendingDelete.tableName==="products"&&currentRole?.role!=="admin")
+return msg("ليس لديك صلاحية حذف المنتجات");
+
+const {tableName,id,recordName}=pendingDelete;
+
+const button=$("confirmDeleteBtn");
+button.disabled=true;
+button.textContent="جارٍ الحذف...";
+
+try{
+const {error}=await db.from(tableName).delete().eq("id",id);
+
+if(error)throw error;
+
+closeDeleteModal();
+msg("تم حذف "+recordName+" بنجاح");
+await refreshAll();
+
+}catch(error){
+closeDeleteModal();
+msg("تعذر الحذف: "+error.message);
+
+}finally{
+button.disabled=false;
+button.textContent="نعم، احذف";
+}
+}
+
+/* المبيعات */
+function addCart(){
+const p=data.products.find(x=>String(x.id)===$("saleProduct").value);
+const q=num("saleQty");
+
+if(!p||q<1)return msg("اختر منتجًا وكمية صحيحة");
+
+const old=cart.find(x=>String(x.id)===String(p.id));
+
+if((old?.quantity||0)+q>Number(p.quantity))
+return msg("الكمية المطلوبة أكبر من المخزون");
+
+if(old){
+old.quantity+=q;
+}else{
+cart.push({
+id:p.id,
+name:p.name,
+quantity:q,
+price:Number(p.selling_price)
+});
+}
+
+renderCart();
+}
+
+function renderCart(){
+$("cartTable").innerHTML=table(cart,[
+["name","الصنف"],
+["quantity","الكمية"],
+["price","سعر الوحدة"],
+["sum","الإجمالي",r=>money(r.quantity*r.price)]
+]);
+
+const total=cart.reduce((s,x)=>s+x.quantity*x.price,0)-num("saleDiscount");
+
+$("saleTotal").textContent=
+"الإجمالي بعد الخصم: "+money(Math.max(0,total))+" "+val("saleCurrency");
+}
+
+async function saveSale(){
+if(!cart.length)return msg("أضف صنفًا أولًا");
+
+const payload={
+p_customer_id:val("saleCustomer")?Number(val("saleCustomer")):null,
+p_currency:val("saleCurrency"),
+p_discount:num("saleDiscount"),
+p_paid:num("salePaid"),
+p_items:cart.map(x=>({
+product_id:x.id,
+quantity:x.quantity
+}))
+};
+
+const {error}=await db.rpc("create_sale",payload);
+
+if(error)return msg("تعذر حفظ الفاتورة: "+error.message);
+
+cart=[];
+renderCart();
+
+msg("تم حفظ الفاتورة");
+await refreshAll();
+}
+
+/* المشتريات بعد التعديل */
+async function savePurchase(){
+
+const product=data.products.find(
+x=>String(x.id)===$("purchaseProduct").value
+);
+
+const quantity=num("purchaseQty");
+const price=num("purchaseUnitPriceInput");
+
+if(!product)return msg("اختر المنتج");
+
+if(quantity<=0)return msg("أدخل كمية صحيحة");
+
+if(price<=0)return msg("أدخل سعر شراء صحيح");
+
+const button=document.querySelector('#purchases button.good');
+
+button.disabled=true;
+button.textContent="جارٍ حفظ المشتريات...";
+
+try{
+
+const {error}=await db.rpc("create_purchase",{
+
+p_supplier_id:val("purchaseSupplier")
+?Number(val("purchaseSupplier"))
+:null,
+
+p_currency:val("purchaseCurrency"),
+
+p_items:[{
+product_id:product.id,
+quantity:quantity,
+unit_price:price
+}]
+
+});
+
+if(error)throw error;
+
+msg("تم تسجيل المشتريات بنجاح");
+
+$("purchaseQty").value=1;
+
+await refreshAll();
+
+updatePurchasePreview();
+
+}catch(error){
+
+msg("تعذر حفظ المشتريات: "+error.message);
+
+}finally{
+
+button.disabled=false;
+button.textContent="حفظ المشتريات وزيادة المخزون";
+
+}
+}
+
+/* المساعد الذكي */
+async function askAI(){
+const q=val("aiQuestion");
+
+if(!q)return msg("اكتب سؤالك");
+
+$("aiAnswer").textContent="جارٍ إرسال السؤال...";
+
+const {data:d,error}=await db.functions.invoke("bright-api",{
+body:{question:q,message:q}
+});
+
+if(error){
+$("aiAnswer").textContent="تعذر الاتصال بالمساعد: "+error.message;
+return;
+}
+
+$("aiAnswer").textContent=d?.answer||d?.reply||d?.message||JSON.stringify(d);
+}
+
+/* تحديث الأحداث */
+$("saleDiscount").addEventListener("input",renderCart);
+$("saleCurrency").addEventListener("change",renderCart);
+
+/* عند تغيير المنتج نضع سعره المسجل كسعر افتراضي قابل للتعديل */
+$("purchaseProduct").addEventListener("change",()=>{
+
+const product=data.products.find(
+x=>String(x.id)===$("purchaseProduct").value
+);
+
+$("purchaseUnitPriceInput").value=
+Number(product?.purchase_price||0);
+
+updatePurchasePreview();
+
+});
+
+$("purchaseUnitPriceInput").addEventListener(
+"input",updatePurchasePreview
+);
+
+$("purchaseQty").addEventListener(
+"input",updatePurchasePreview
+);
+
+$("purchaseCurrency").addEventListener(
+"change",updatePurchasePreview
+);
+
+</script>
+</body>
+</html>
